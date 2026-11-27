@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addTodo, toggleTodo, removeTodo, serialize, deserialize } from './todo-core.js';
+import { addTodo, toggleTodo, removeTodo, editTodo, serialize, deserialize } from './todo-core.js';
 
 const sample = () => [
   { id: 1, text: 'Buy milk', done: false },
@@ -82,6 +82,34 @@ describe('removeTodo', () => {
   it('does not mutate the input array', () => {
     const todos = sample();
     removeTodo(todos, 1);
+    expect(todos).toEqual(sample());
+  });
+});
+
+describe('editTodo', () => {
+  it('replaces the text of the matching task with the trimmed text, keeping its other fields', () => {
+    const result = editTodo(sample(), 2, '  Walk the dog ');
+    expect(result).toEqual([
+      { id: 1, text: 'Buy milk', done: false },
+      { id: 2, text: 'Walk the dog', done: true },
+    ]);
+  });
+
+  it.each(['', '   ', '\t\n'])('returns the same array unchanged for blank text %j', (text) => {
+    const todos = sample();
+    const result = editTodo(todos, 1, text);
+    expect(result).toBe(todos);
+    expect(result).toEqual(sample());
+  });
+
+  it('returns the same array unchanged for an unknown id', () => {
+    const todos = sample();
+    expect(editTodo(todos, 42, 'Read book')).toBe(todos);
+  });
+
+  it('does not mutate the input array or its tasks', () => {
+    const todos = sample();
+    editTodo(todos, 1, 'Buy oat milk');
     expect(todos).toEqual(sample());
   });
 });
