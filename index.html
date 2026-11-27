@@ -70,7 +70,7 @@
     >
     <ul v-if="tasks.length">
       <li v-for="task in tasks" :key="task.id" :class="{ done: task.done }">
-        <input type="checkbox" v-model="task.done" :aria-label="'Mark ' + task.text + ' as done'">
+        <input type="checkbox" :checked="task.done" @change="toggleTask(task.id)" :aria-label="'Mark ' + task.text + ' as done'">
         <span class="text">{{ task.text }}</span>
         <button class="remove" @click="removeTask(task.id)" title="Remove" aria-label="Remove task">×</button>
       </li>
@@ -81,41 +81,37 @@
 
   <script type="module">
     import { createApp, ref, computed, watch } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.prod.js';
+    import { addTodo, toggleTodo, removeTodo, serialize, deserialize } from './todo-core.js';
 
     const STORAGE_KEY = 'todo-tasks';
 
-    function loadTasks() {
-      try {
-        const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        return Array.isArray(data) ? data : [];
-      } catch {
-        return [];
-      }
-    }
-
     createApp({
       setup() {
-        const tasks = ref(loadTasks());
+        const tasks = ref(deserialize(localStorage.getItem(STORAGE_KEY)));
         const newTask = ref('');
 
         watch(tasks, (value) => {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+          localStorage.setItem(STORAGE_KEY, serialize(value));
         }, { deep: true });
 
         function addTask() {
-          const text = newTask.value.trim();
-          if (!text) return;
-          tasks.value.push({ id: Date.now() + Math.random(), text, done: false });
+          const next = addTodo(tasks.value, newTask.value);
+          if (next === tasks.value) return; // blank input: nothing added, input left as typed
+          tasks.value = next;
           newTask.value = '';
         }
 
+        function toggleTask(id) {
+          tasks.value = toggleTodo(tasks.value, id);
+        }
+
         function removeTask(id) {
-          tasks.value = tasks.value.filter(t => t.id !== id);
+          tasks.value = removeTodo(tasks.value, id);
         }
 
         const remaining = computed(() => tasks.value.filter(t => !t.done).length);
 
-        return { tasks, newTask, addTask, removeTask, remaining };
+        return { tasks, newTask, addTask, toggleTask, removeTask, remaining };
       }
     }).mount('#app');
   </script>
